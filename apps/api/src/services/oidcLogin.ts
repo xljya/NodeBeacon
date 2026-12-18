@@ -55,6 +55,7 @@ export function createOidcLogin(settings: OidcSettings) {
         redirect_uri: settings.callback, response_type: "code", scope: "openid",
         state, nonce, code_challenge: challenge, code_challenge_method: "S256"
       });
+      if (settings.trustPocketIdPasskey) url.searchParams.set("prompt", "login");
       const now = Date.now();
       for (const [key, value] of pending) if (value.expires <= now) pending.delete(key);
       if (pending.size >= 1024) throw new Error("Too many pending sign-ins");
@@ -72,8 +73,19 @@ export function createOidcLogin(settings: OidcSettings) {
       const tokens = await oidc.authorizationCodeGrant(login.client, callback, {
         expectedState: login.state, expectedNonce: login.nonce, pkceCodeVerifier: login.verifier
       });
-      if (tokens.claims()?.sub !== settings.subject) throw new Error("Unbound account");
-      return login.next;
+      const claims = tokens.claims();
+      if (!claims || claims.sub !== settings.subject) throw new Error("Unbound account");
+
+      // Pocket ID emits exactly ["phr"] for a passkey and ["otp"] for login codes.
+      // Bound the signed authentication time to this transaction, allowing clock skew.
+      const authTime = claims.auth_time;
+      const skew = 30;
+      const started = Math.floor((login.expires - ttl) / 1000);
+      const trustedPasskey = settings.trustPocketIdPasskey &&
+        Array.isArray(claims.amr) && claims.amr.length === 1 && claims.amr[0] === "phr" &&
+        typeof authTime === "number" && Number.isSafeInteger(authTime) &&
+        authTime >= started - skew && authTime <= Math.floor(Date.now() / 1000) + skew;
+      return { next: login.next, trustedPasskey };
     }
   };
 }

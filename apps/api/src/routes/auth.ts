@@ -221,21 +221,26 @@ export async function registerAuthRoutes(
     reply.clearCookie(cookieName, { path: cookiePath });
     reply.header("Referrer-Policy", "no-referrer");
     if (!oidc || !signed || !signed.valid || !signed.value) return reply.redirect(failed);
-    let next: string | null;
+    let result: Awaited<ReturnType<typeof oidc.finish>>;
     try {
-      next = await oidc.finish(signed.value, request.url);
+      result = await oidc.finish(signed.value, request.url);
     } catch {
       request.log.warn("OIDC sign-in rejected");
       return reply.redirect(failed);
     }
     const owner = authService.getUserById("owner");
     if (!owner || owner.role !== "owner") return reply.redirect(failed);
-    if (authService.totpEnabled) {
+    const { next, trustedPasskey } = result;
+    if (authService.totpEnabled && !trustedPasskey) {
       setChallengeCookie(reply, env, challengeService.create(owner, "oidc"));
       return reply.redirect(oauthLoginRedirect(next, { step: "second-factor" }));
     }
+    clearChallengeCookie(reply);
     app.setSession(reply, owner);
-    auditService.record({ actor: owner.id, action: "auth.login", payload: { method: "oidc" } });
+    auditService.record({
+      actor: owner.id, action: "auth.login",
+      payload: trustedPasskey ? { method: "oidc", secondFactor: "pocket_id_passkey" } : { method: "oidc" }
+    });
     return reply.redirect(next ?? "/admin");
   });
 

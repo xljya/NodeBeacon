@@ -22,6 +22,7 @@ export async function buildTestApp(
     OIDC_ISSUER: "",
     OIDC_CLIENT_SECRET: "",
     OIDC_OWNER_SUB: "",
+    OIDC_TRUST_POCKET_ID_PASSKEY: "",
     GITHUB_CLIENT_ID: "",
     GITHUB_CLIENT_SECRET: "",
     ALERTMANAGER_URL: "",

@@ -6,6 +6,7 @@ export interface OidcSettings {
   clientId: string;
   clientSecret: string;
   subject: string;
+  trustPocketIdPasskey: boolean;
   callback: string;
   providerName: string;
 }
@@ -23,6 +24,7 @@ function oidcFromEnv(base?: string): OidcSettings | undefined {
   )) return undefined;
   return {
     issuer, clientId, clientSecret, subject,
+    trustPocketIdPasskey: boolFromEnv("OIDC_TRUST_POCKET_ID_PASSKEY", false),
     callback: new URL("/api/auth/oidc/callback", origin).href,
     providerName: process.env.OIDC_PROVIDER_NAME?.trim().slice(0, 48) || "OpenID Connect"
   };

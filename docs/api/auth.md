@@ -33,8 +33,17 @@ local Owner first. There is no automatic account creation or linking.
   in memory, so a process restart requires starting login again.
 - GET /api/auth/oidc/callback verifies state, PKCE, signature, issuer,
   audience, nonce, time claims and exact subject. Only the existing Owner
-  can sign in. Enabled TOTP still requires the existing second-factor
-  flow before session creation. Only local Admin paths are accepted.
+  can sign in. Only local Admin paths are accepted. By default, enabled
+  TOTP requires a second factor for all login methods.
+- Set `OIDC_TRUST_POCKET_ID_PASSKEY=true` only for a trusted Pocket ID issuer
+  that requires fresh passkey verification and controls its own AMR claims.
+  NodeBeacon requests `prompt=login`. A verified owner ID token with exactly
+  `amr=["phr"]` and an integer `auth_time` within the current authorization
+  transaction (30 seconds of clock tolerance) satisfies the second factor.
+  Login codes, missing or ambiguous proof and older authentication still
+  require local TOTP when enabled. Invalid tokens are rejected. The login
+  audit records `pocket_id_passkey` for accepted proof. Password and GitHub
+  keep local TOTP. Set the flag to false and restart to restore the default.
 - Failed exchanges redirect to /login?error=oidc_failed. Do not log
   callback query strings in reverse proxies. Remove the OIDC settings
   and restart to disable this method without changing the database.
