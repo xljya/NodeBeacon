@@ -19,6 +19,7 @@ export default function SignOnPage() {
         <StatusCard title={t("nb.signon.owner", "Owner identity")} value={data.user?.email ?? "owner"} hint={data.user?.role ?? "owner"} ok={Boolean(data.user)} />
         <StatusCard title={t("nb.signon.password", "Password login")} value={data.passwordLoginEnabled ? "enabled" : "disabled"} ok={data.passwordLoginEnabled} />
         <StatusCard title={t("login.login_with_github")} value={data.githubLoginEnabled ? "enabled" : "disabled"} ok={data.githubLoginEnabled} />
+        <StatusCard title={data.oidcProviderName || "OpenID Connect"} value={data.oidcProviderName ? "enabled" : "disabled"} ok={Boolean(data.oidcProviderName)} />
         <StatusCard title={t("login.two_factor")} value={data.totpEnabled ? "enabled" : "disabled"} ok={data.totpEnabled} />
         <Card>
           <Text size="2" color="gray">

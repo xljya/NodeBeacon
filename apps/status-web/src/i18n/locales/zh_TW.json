@@ -526,6 +526,8 @@
   "login": {
     "desc": "登入到 NodeBeacon 控制面板。",
     "login_with": "使用 {{provider}} 登入",
+    "err_oidc": "OpenID Connect 登入失敗，請使用已綁定的帳號重試，或選擇其他登入方式。",
+    "login_with_oidc": "使用 {{provider}} 登入",
     "login_with_github": "使用 GitHub 登入",
     "password": "密碼",
     "password_placeholder": "請輸入您的密碼",

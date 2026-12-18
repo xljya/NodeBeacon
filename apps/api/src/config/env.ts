@@ -1,7 +1,35 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+export interface OidcSettings {
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  subject: string;
+  callback: string;
+  providerName: string;
+}
+
+function oidcFromEnv(base?: string): OidcSettings | undefined {
+  const issuer = process.env.OIDC_ISSUER?.trim();
+  const clientId = process.env.OIDC_CLIENT_ID?.trim();
+  const clientSecret = process.env.OIDC_CLIENT_SECRET?.trim();
+  const subject = process.env.OIDC_OWNER_SUB;
+  if (!issuer || !clientId || !clientSecret || !subject?.trim() || !base ||
+      !URL.canParse(issuer) || !URL.canParse(base)) return undefined;
+  const origin = new URL(base);
+  if (origin.pathname !== "/" || [origin, new URL(issuer)].some(url =>
+    url.protocol !== "https:" || url.username || url.password || url.search || url.hash
+  )) return undefined;
+  return {
+    issuer, clientId, clientSecret, subject,
+    callback: new URL("/api/auth/oidc/callback", origin).href,
+    providerName: process.env.OIDC_PROVIDER_NAME?.trim().slice(0, 48) || "OpenID Connect"
+  };
+}
+
 export interface ApiEnv {
+  oidc?: OidcSettings;
   host: string;
   port: number;
   webOrigin: string;
@@ -151,6 +179,7 @@ export function loadEnv(): ApiEnv {
     githubClientSecret: githubClientSecret || undefined,
     githubOwnerLogin: githubOwnerLogin || undefined,
     githubCallbackUrl: githubCallbackUrl || undefined,
+    oidc: oidcFromEnv(publicBaseUrl),
     publicBaseUrl: publicBaseUrl || undefined
   };
 }

@@ -14,10 +14,11 @@ import ThemeSwitch from "@/components/ThemeSwitch";
 import { useAccount } from "@/contexts/AccountContext";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { adminGet, adminPost, AdminGatewayError } from "@/lib/adminGateway";
-import { buildGithubLoginUrl, readNextParam } from "@/lib/adminPaths";
+import { buildGithubLoginUrl, buildOidcLoginUrl, readNextParam } from "@/lib/adminPaths";
 import type { AuthConfigResponse, AuthResponse, SecondFactorRequiredResponse } from "@/lib/contracts";
 
 const ERROR_KEYS: Record<string, string> = {
+  oidc_failed: "login.err_oidc",
   github_unbound: "login.err_github_unbound",
   github_failed: "login.err_github_failed",
   github_disabled: "login.err_github_disabled",
@@ -139,6 +140,11 @@ export default function LoginPage() {
         {step === "credentials" ? (
           <form className="km-login-form" onSubmit={(event) => void handleCredentials(event)}>
             <Flex direction="column" gap="3">
+              {config?.oidcProviderName ? (
+                <Button type="button" onClick={() => window.location.assign(buildOidcLoginUrl(next))}>
+                  {t("login.login_with_oidc", { provider: config.oidcProviderName })}
+                </Button>
+              ) : null}
               {passwordLoginEnabled ? (
                 <>
                   <label>
@@ -172,7 +178,7 @@ export default function LoginPage() {
                       required
                     />
                   </label>
-                  <Button type="submit" disabled={submitting || !email.trim() || !password}>
+                  <Button type="submit" variant={config?.oidcProviderName ? "soft" : "solid"} disabled={submitting || !email.trim() || !password}>
                     {t("login.title")}
                   </Button>
                 </>

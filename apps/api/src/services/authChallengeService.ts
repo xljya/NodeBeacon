@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { AuthUser } from "@nodebeacon/shared";
 
-export type LoginChallengeMethod = "password" | "github";
+export type LoginChallengeMethod = "password" | "github" | "oidc";
 
 export interface LoginChallenge {
   user: AuthUser;

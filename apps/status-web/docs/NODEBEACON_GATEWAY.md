@@ -40,3 +40,10 @@ measured increments; it must not be described as official provider synchronizati
 The API accepts GB or GiB and sum/max/tx/rx accounting, explicit period and
 observation times. An unverified period end is shown as an expected reset.
 There is no provider login, cookie storage or reset operation in this UI.
+
+## OpenID Connect
+The optional display label `oidcProviderName` in GET /api/auth/config and
+GET /api/admin/account enables an additional sign-in method. Use
+GET /api/auth/oidc?next=… with an encoded local admin destination. The API
+owns the callback and Owner binding. The existing second-factor screen
+handles the challenge. Password and GitHub flows remain available.

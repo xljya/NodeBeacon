@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   buildGithubLoginUrl,
+  buildOidcLoginUrl,
   getAdminBase,
   getLoginPath,
   getOfficialAdminPath,
@@ -38,6 +39,11 @@ describe("admin path helpers", () => {
       buildGithubLoginUrl("https://evil.example", "/login-v2"),
       "/api/auth/github?next=%2Fadmin-v2%2Fdashboard",
     );
+  });
+
+  it("keeps OIDC return targets on the dashboard or an allowed local route", () => {
+    assert.equal(buildOidcLoginUrl("//external.example", "/login"), "/api/auth/oidc?next=%2Fadmin%2Fdashboard");
+    assert.equal(buildOidcLoginUrl("/admin/logs?tab=auth"), "/api/auth/oidc?next=%2Fadmin%2Flogs%3Ftab%3Dauth");
   });
 
   it("maps retired shadow routes to official paths without losing query strings", () => {

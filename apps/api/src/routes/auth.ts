@@ -1,3 +1,4 @@
+import { createOidcLogin } from "../services/oidcLogin.js";
 import { randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -29,7 +30,10 @@ function sanitizeOauthReturnPath(value: unknown): string | null {
     path.includes("\\") ||
     /[\n\r\t]/.test(path)
   ) return null;
-  return path;
+  if (path.length > 1024) return null;
+  const normalized = new URL(path, "https://localhost");
+  if (!/^\/admin(?:-v2)?(?:\/|$)/.test(normalized.pathname)) return null;
+  return normalized.pathname + normalized.search;
 }
 
 function oauthLoginPath(returnPath: string | null): "/login" | "/login-v2" {
@@ -84,6 +88,7 @@ export async function registerAuthRoutes(
   // Public: lets the login page decide which sign-in methods to show.
   app.get("/api/auth/config", async (): Promise<AuthConfigResponse> => ({
     passwordLoginEnabled: authService.passwordLoginEnabled,
+    oidcProviderName: authService.ownerConfigured ? env.oidc?.providerName : undefined,
     githubLoginEnabled: authService.githubLoginEnabled
   }));
 
@@ -185,6 +190,53 @@ export async function registerAuthRoutes(
   app.post("/api/auth/register", async (_request, reply) => {
     // Registration is closed: the owner is provisioned from the environment.
     return reply.code(403).send(buildApiError("registration_disabled", "Registration is disabled."));
+  });
+
+  // OIDC is independent of GitHub and password login. A provider outage
+  // must not prevent the API starting or the other methods being used.
+  const oidc = env.oidc && createOidcLogin(env.oidc);
+  const cookieName = "nb_oidc";
+  const cookiePath = "/api/auth/oidc";
+  const failed = "/login?error=oidc_failed";
+  const limit = { config: { rateLimit: { max: 15, timeWindow: "1 minute" } } };
+
+  app.get<{ Querystring: { next?: string } }>(cookiePath, limit, async (request, reply) => {
+    if (!oidc || !authService.ownerConfigured) return reply.redirect(failed);
+    try {
+      const { handle, url } = await oidc.start(sanitizeOauthReturnPath(request.query.next));
+      reply.setCookie(cookieName, handle, {
+        signed: true, httpOnly: true, sameSite: "lax", secure: env.secureCookie,
+        path: cookiePath, maxAge: 600
+      });
+      return reply.redirect(url.href);
+    } catch {
+      request.log.warn("OIDC sign-in unavailable");
+      return reply.redirect(failed);
+    }
+  });
+
+  app.get("/api/auth/oidc/callback", limit, async (request, reply) => {
+    const raw = request.cookies[cookieName];
+    const signed = raw && request.unsignCookie(raw);
+    reply.clearCookie(cookieName, { path: cookiePath });
+    reply.header("Referrer-Policy", "no-referrer");
+    if (!oidc || !signed || !signed.valid || !signed.value) return reply.redirect(failed);
+    let next: string | null;
+    try {
+      next = await oidc.finish(signed.value, request.url);
+    } catch {
+      request.log.warn("OIDC sign-in rejected");
+      return reply.redirect(failed);
+    }
+    const owner = authService.getUserById("owner");
+    if (!owner || owner.role !== "owner") return reply.redirect(failed);
+    if (authService.totpEnabled) {
+      setChallengeCookie(reply, env, challengeService.create(owner, "oidc"));
+      return reply.redirect(oauthLoginRedirect(next, { step: "second-factor" }));
+    }
+    app.setSession(reply, owner);
+    auditService.record({ actor: owner.id, action: "auth.login", payload: { method: "oidc" } });
+    return reply.redirect(next ?? "/admin");
   });
 
   // --- GitHub OAuth ---

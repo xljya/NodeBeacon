@@ -61,6 +61,11 @@ export function readNextParam(search: string, pathname?: string): string {
   return sanitizeNextPath(new URLSearchParams(query).get("next"), undefined, pathname);
 }
 
+export function buildOidcLoginUrl(next: unknown, pathname?: string): string {
+  const target = sanitizeNextPath(next, undefined, pathname);
+  return `/api/auth/oidc?next=${encodeURIComponent(target)}`;
+}
+
 export function buildGithubLoginUrl(next: unknown, pathname?: string): string {
   const target = sanitizeNextPath(next, undefined, pathname);
   return `/api/auth/github?next=${encodeURIComponent(target)}`;

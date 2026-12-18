@@ -144,7 +144,7 @@ Browser -> Cloudflare -> nginx -> k3s Service / NodePort
 - HTTP、HTTPS、TCP、ICMP 可用性探测与 Prometheus 趋势查询。
 - 1h/4h/24h/7d 节点详情和 RIPE Atlas 多地域网络质量。
 - Alertmanager 活跃告警与 SQLite-backed firing/resolved 事故历史。
-- Owner 登录、TOTP/GitHub OAuth、节点配置、会话撤销、审计、通知和告警规则管理。
+- Owner 登录、TOTP/GitHub OAuth、[OpenID Connect](docs/api/auth.md)、节点配置、会话撤销、审计、通知和告警规则管理。
 - 简体中文、繁体中文、英文等多语言，明暗主题与桌面/移动响应式布局。
 - 不可变镜像、健康检查、备份新鲜度、恢复和生产验收记录。
 

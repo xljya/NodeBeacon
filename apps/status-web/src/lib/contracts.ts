@@ -39,6 +39,7 @@ export interface AuthSessionResponse {
 export interface AuthConfigResponse {
   passwordLoginEnabled: boolean;
   githubLoginEnabled: boolean;
+  oidcProviderName?: string;
 }
 
 export interface AuthResponse {
@@ -133,6 +134,7 @@ export interface AdminAccountResponse {
   user: AuthUser | null;
   passwordLoginEnabled: boolean;
   githubLoginEnabled: boolean;
+  oidcProviderName?: string;
   totpEnabled: boolean;
   recoveryCodesRemaining: number;
 }

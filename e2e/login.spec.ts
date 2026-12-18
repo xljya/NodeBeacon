@@ -49,3 +49,34 @@ test("logout returns to the login page", async ({ ownerPage }) => {
   await ownerPage.waitForURL("**/login");
   await expect(ownerPage.locator(".km-login-card")).toBeVisible();
 });
+
+for (const [width, height] of [[1440, 1000], [390, 844]] as const) {
+  for (const colorScheme of ["dark", "light"] as const) {
+    test(`OIDC stays optional at ${width} in ${colorScheme} mode`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      const errors: string[] = [];
+      page.on("pageerror", e => errors.push(e.message));
+      await page.route("**/api/auth/config", route => route.fulfill({
+        json: { githubLoginEnabled: true, passwordLoginEnabled: true, oidcProviderName: "Pocket ID" }
+      }));
+      await page.route("**/api/auth/oidc?*", route => route.fulfill({
+        status: 302, headers: { location: "/login?error=oidc_failed" }
+      }));
+      await page.goto("/login?next=%2Fadmin%2Flogs");
+      const button = page.getByRole("button", { name: /Pocket ID/ });
+      await expect(button).toBeVisible();
+      await expect(page.getByRole("button", { name: /GitHub/ })).toBeVisible();
+      await expect(page.getByLabel("Password")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await button.focus();
+      await expect(button).toBeFocused();
+      const start = page.waitForRequest("**/api/auth/oidc?next=%2Fadmin%2Flogs");
+      await button.press("Enter");
+      await start;
+      await expect(page.getByText(/OpenID Connect sign-in failed/)).toBeVisible();
+      await expect(page.getByLabel("Password")).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  }
+}

@@ -72,7 +72,14 @@ export async function createApp() {
   }
   const app = fastify({
     logger: {
-      level: process.env.LOG_LEVEL ?? "info"
+      level: process.env.LOG_LEVEL ?? "info",
+      // Login callbacks carry short-lived authorization codes in the query.
+      serializers: {
+        req: (request) => ({
+          method: request.method, url: request.url?.split("?")[0],
+          hostname: request.hostname, remoteAddress: request.ip
+        })
+      }
     }
   });
 

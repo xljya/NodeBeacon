@@ -526,6 +526,8 @@
   "login": {
     "desc": "Masuk ke panel kontrol NodeBeacon.",
     "login_with": "Masuk dengan {{provider}}",
+    "err_oidc": "Gagal masuk melalui OpenID Connect. Gunakan akun tertaut atau metode lain.",
+    "login_with_oidc": "Masuk dengan {{provider}}",
     "login_with_github": "Masuk dengan GitHub",
     "password": "Kata Sandi",
     "password_placeholder": "Masukkan kata sandi",

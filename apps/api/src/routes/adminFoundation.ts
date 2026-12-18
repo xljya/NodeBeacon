@@ -78,7 +78,7 @@ export async function registerAdminFoundationRoutes(
     const user = authService.getUserById("owner");
     const factor = db.prepare("SELECT enabled FROM auth_factors WHERE user_id = ? AND type = 'totp'").get("owner") as { enabled?: number } | undefined;
     const recovery = db.prepare("SELECT COUNT(*) AS count FROM recovery_codes WHERE user_id = ? AND used_at IS NULL").get("owner") as { count: number };
-    return { user, passwordLoginEnabled: authService.passwordLoginEnabled, githubLoginEnabled: authService.githubLoginEnabled, totpEnabled: factor?.enabled === 1, recoveryCodesRemaining: recovery.count };
+    return { user, passwordLoginEnabled: authService.passwordLoginEnabled, githubLoginEnabled: authService.githubLoginEnabled, oidcProviderName: user ? env.oidc?.providerName : undefined, totpEnabled: factor?.enabled === 1, recoveryCodesRemaining: recovery.count };
   });
   app.post("/api/admin/account/password", ownerOnly, async (request, reply) => {
     const body = asRecord(request.body);

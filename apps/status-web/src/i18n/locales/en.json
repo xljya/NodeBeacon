@@ -526,6 +526,8 @@
   "login": {
     "desc": "Log in to the NodeBeacon control panel.",
     "login_with": "Login with {{provider}}",
+    "err_oidc": "OpenID Connect sign-in failed. Try again with the linked account or use another method.",
+    "login_with_oidc": "Sign in with {{provider}}",
     "login_with_github": "Login with GitHub",
     "password": "Password",
     "password_placeholder": "Enter your password",

@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: executor
-          image: nodebeacon:1.1.15
+          image: nodebeacon:1.1.16
           imagePullPolicy: Never
           command: ["node", "apps/api/dist/executor.js"]
           ports:

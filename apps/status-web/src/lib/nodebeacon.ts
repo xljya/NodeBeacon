@@ -66,6 +66,7 @@ export interface NodeBeaconSiteConfig {
 export interface NodeBeaconAuthConfig {
   passwordLoginEnabled: boolean;
   githubLoginEnabled: boolean;
+  oidcProviderName?: string;
 }
 
 export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
